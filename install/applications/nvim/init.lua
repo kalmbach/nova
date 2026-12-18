@@ -31,11 +31,8 @@ keymap.set("n", "<S-tab>", function()
   vim.cmd "bp"
 end, { desc = "Go to previous buffer" })
 
--- Diagnostic keymaps
-vim.keymap.set('n', ',d', vim.diagnostic.goto_prev, { desc = 'Go to previous diagnostic message' })
-vim.keymap.set('n', '.d', vim.diagnostic.goto_next, { desc = 'Go to next diagnostic message' })
-vim.keymap.set('n', '<leader>d', vim.diagnostic.open_float, { desc = 'Open floating diagnostic message' })
-vim.keymap.set('n', '<leader>q', vim.diagnostic.setloclist, { desc = 'Open diagnostics list' })
+-- Neotree toggle
+keymap.set('n', '<leader>e', '<cmd>Neotree toggle<cr>', { desc = 'Toggle Neo-tree File Explorer' })
 
 -- SYNTAX --
 -- Add support for coffeescript syntax highlight
@@ -102,35 +99,11 @@ vim.o.termguicolors = true
 vim.o.splitbelow = true
 vim.o.splitright = true
 
--- LSP servers
-vim.lsp.config['lua_ls'] = {
-  cmd = { 'lua-language-server' },
-  filetypes = { 'lua' },
-  settings = {
-    Lua = {
-      diagnostics = {
-        globals = { "vim" }
-      },
-      runtime = {
-        version = 'LuaJIT'
-      }
-    }
-  }
-}
-vim.lsp.config['gopls'] = {
-  cmd = { "gopls" },
-  filetypes = { "go" }
-}
-
-vim.lsp.enable('gopls')
-vim.lsp.enable('lua_ls')
-
 -- Highlight on yank
--- See `:help vim.highlight.on_yank()`
 local highlight_group = vim.api.nvim_create_augroup('YankHighlight', { clear = true })
 vim.api.nvim_create_autocmd('TextYankPost', {
   callback = function()
-    vim.highlight.on_yank()
+    vim.hl.on_yank()
   end,
   group = highlight_group,
   pattern = '*',
@@ -138,7 +111,7 @@ vim.api.nvim_create_autocmd('TextYankPost', {
 
 -- Install lazy.nvim plugin manager
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
-if not vim.loop.fs_stat(lazypath) then
+if not vim.uv.fs_stat(lazypath) then
   vim.fn.system({
     "git",
     "clone",
@@ -167,9 +140,6 @@ require("lazy").setup({
   -- Useful plugin to show you pending keybinds
   { "folke/which-key.nvim",   opts = {} },
 
-  -- "gc" to comment visual region/lines
-  { "numToStr/Comment.nvim",  opts = {},     config = true },
-
   {
     "szw/vim-maximizer",
     keys = {
@@ -177,15 +147,14 @@ require("lazy").setup({
     }
   },
 
-  -- tmux & split window navigation
+  -- kitty & split window navigation
   {
-    "christoomey/vim-tmux-navigator",
+    "knubie/vim-kitty-navigator",
     config = function()
-      -- Window movement in terminal mode
-      keymap.set("t", "<C-j>", "<Cmd>TmuxNavigateDown<CR>")
-      keymap.set("t", "<C-k>", "<Cmd>TmuxNavigateUp<CR>")
-      keymap.set("t", "<C-h>", "<Cmd>TmuxNavigateLeft<CR>")
-      keymap.set("t", "<C-l>", "<Cmd>TmuxNavigateRight<CR>")
+      vim.keymap.set('t', '<C-h>', '<Cmd>KittyNavigateLeft<CR>')
+      vim.keymap.set('t', '<C-j>', '<Cmd>KittyNavigateDown<CR>')
+      vim.keymap.set('t', '<C-k>', '<Cmd>KittyNavigateUp<CR>')
+      vim.keymap.set('t', '<C-l>', '<Cmd>KittyNavigateRight<CR>')
     end
   },
 
@@ -266,6 +235,7 @@ require("lazy").setup({
         }),
         -- sources for autocompletion
         sources = cmp.config.sources({
+          { name = "lazydev", group_index = 0 },
           { name = "nvim_lsp" },
           { name = "luasnip" },
           { name = "buffer" }, -- text within current buffer
@@ -274,8 +244,6 @@ require("lazy").setup({
       })
     end
   },
-
-  { 'echasnovski/mini.icons', version = '*' },
 
   -- lualine
   {
@@ -318,7 +286,11 @@ require("lazy").setup({
   },
 
   -- neovim api completion
-  { "folke/lazydev.nvim", ft = "lua" },
+  {
+    "folke/lazydev.nvim",
+    ft = "lua",
+    opts = {},
+  },
 
   -- neovim file explorer tree
   {
@@ -329,20 +301,13 @@ require("lazy").setup({
       "MunifTanjim/nui.nvim",
       "nvim-tree/nvim-web-devicons", -- optional, but recommended
     },
-    lazy = false, -- neo-tree will lazily load itself
-    config = function ()
-      local neotree = require("neo-tree")
-
-      neotree.setup({
-        keymap.set('n', '<leader>e', ':Neotree toggle<CR>', { desc = 'Toggle Neo-tree File Explorer' })
-      })
-    end
+    lazy = false,                    -- neo-tree will lazily load itself
   },
 
   -- agent on the side terminal
   {
     "kalmbach/aos.nvim",
-    config = function ()
+    config = function()
       require("aos").setup({
         command = 'claude',
         window = {
@@ -365,10 +330,18 @@ require("lazy").setup({
     end
   },
 
+  -- markdown preview
+  {
+    'planetariosh/glowit.nvim',
+    config = function()
+      require('glowit').setup()
+    end,
+  },
+
   -- telescope
   {
     "nvim-telescope/telescope.nvim",
-    branch = "0.1.x",
+    version = "*",
     dependencies = {
       "nvim-lua/plenary.nvim",
       { "nvim-telescope/telescope-fzf-native.nvim", build = "make" },
@@ -412,10 +385,10 @@ require("lazy").setup({
           border = true,
           mappings = {
             i = {
-              ["<C-k>"] = actions.move_selection_previous, -- move to the prev result
-              ["<C-j>"] = actions.move_selection_next,     -- move to the next result
+              ["<C-k>"] = actions.move_selection_previous,              -- move to the prev result
+              ["<C-j>"] = actions.move_selection_next,                  -- move to the next result
               ["<C-q>"] = actions.send_selected_to_qflist + actions.open_qflist,
-              ["<C-M-j>"] = function(bufnr) slow_scroll(bufnr, 1) end, -- scroll down just one line in previews
+              ["<C-M-j>"] = function(bufnr) slow_scroll(bufnr, 1) end,  -- scroll down just one line in previews
               ["<C-M-k>"] = function(bufnr) slow_scroll(bufnr, -1) end, -- scroll up just one line in previews
             },
           }
@@ -467,6 +440,37 @@ require("lazy").setup({
     enabled = false,
   },
 })
+
+-- LSP servers
+vim.lsp.config('*', {
+  capabilities = require('cmp_nvim_lsp').default_capabilities(),
+  root_markers = { '.git' },
+})
+
+vim.lsp.config['lua_ls'] = {
+  cmd = { 'lua-language-server' },
+  filetypes = { 'lua' },
+  settings = {
+    Lua = {
+      diagnostics = {
+        globals = { "vim" }
+      },
+      runtime = {
+        version = 'LuaJIT'
+      }
+    }
+  },
+  root_markers = { { '.luarc.json', '.luarc.jsonc' } },
+}
+
+vim.lsp.config['gopls'] = {
+  cmd = { "gopls" },
+  filetypes = { "go" },
+  root_markers = { 'go.work', 'go.mod', '.git' },
+}
+
+vim.lsp.enable('gopls')
+vim.lsp.enable('lua_ls')
 
 -- set transparent background after loading the colorscheme
 vim.api.nvim_set_hl(0, "Normal", { bg = "none" })
