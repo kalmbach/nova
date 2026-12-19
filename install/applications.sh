@@ -39,7 +39,7 @@ source $NOVA_PATH/install/applications/neovim.sh
 
 # term
 source $NOVA_PATH/install/applications/starship.sh
-source $NOVA_PATH/install/applications/tmux.sh
+source $NOVA_PATH/install/applications/kitty.sh
 
 # extras
 source $NOVA_PATH/install/applications/spotify.sh
