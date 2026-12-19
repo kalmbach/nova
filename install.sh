@@ -11,8 +11,8 @@ tred=$(tput setaf 1)
 tgrn=$(tput setaf 2)
 tmgt=$(tput setaf 5)
 trst=$(tput sgr0)
-p() { echo -e "\e[K${tbld}${tgrn}-> $1${trst}"; }
-e() { echo "${tbld}${tred}-> $1${trst}"; }
+p() { echo -e "\e[K${tbld}${tgrn}➜ $1${trst}"; }
+e() { echo "${tbld}${tred}➜ $1${trst}"; }
 
 function press_any_key_to_contine() {
   # -n 1: Read only one character
@@ -29,6 +29,8 @@ log() {
   while STDIN= read -r line; do
     printf '\033[2K\r%s' "$line"
   done
+
+  printf '\033[2K\r' 
 }
 
 clear 
