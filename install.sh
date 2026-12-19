@@ -3,16 +3,24 @@
 set -e
 set -o pipefail
 
-trap 'echo "$(tput setaf 1)Nova installation failed!$(tput sgr0)\nYou can retry by running: source $NOVA_PATH/install.sh"' ERR
-trap 'echo "Exiting installation."' EXIT
+trap 'error_fn' ERR
+trap 'exit_fn' EXIT
 
-tbld=$(tput bold)
-tred=$(tput setaf 1)
-tgrn=$(tput setaf 2)
-tmgt=$(tput setaf 5)
-trst=$(tput sgr0)
-p() { echo -e "\e[K${tbld}${tgrn}➜ $1${trst}"; }
-e() { echo "${tbld}${tred}➜ $1${trst}"; }
+function exit_fn() {
+  if [ -f "$ERROR_FILE" ]; then
+    rm -f "$ERROR_FILE"
+  fi
+  echo "exiting installation."
+}
+
+function error_fn() {
+  echo "$(tput setaf 1)nova installation failed!$(tput sgr0)"
+  if [ -s "$ERROR_FILE" ]; then
+    echo "last command output:"
+    cat "$ERROR_FILE"
+  fi
+  echo "you can retry by running: bash $NOVA_PATH/nova.sh"
+}
 
 function press_any_key_to_contine() {
   # -n 1: Read only one character
@@ -22,21 +30,11 @@ function press_any_key_to_contine() {
   read -n 1 -r -s -p $'Press any key to install, or ctrl+c to abort...\n' key
 }
 
-log() {
-  # exit if stdin is not connected to a pipe
-  [[ -t 0 ]] && { echo "'log' should be used with piped input."}; exit 1; }
-
-  while STDIN= read -r line; do
-    printf '\033[2K\r%s' "$line"
-  done
-
-  printf '\033[2K\r' 
-}
-
 clear 
 
 # Get script execution base path
-NOVA_PATH="$(dirname -- "${BASH_SOURCE[0]}")"
+NOVA_PATH="$(realpath "$(dirname -- "${BASH_SOURCE[0]}")")"
+source "$NOVA_PATH/install/lib.sh"
 
 echo "
 
@@ -46,21 +44,21 @@ echo "
 
 "
 
-p "Nova is for fresh Ubuntu 26.04+ installations only!"
+p "nova is an opinionated Linux operating system!"
 press_any_key_to_contine
 
-p "Installation starting..."
+p "installation starting..."
 
 # avoid debconf unable to initialize frontend errors
 echo 'debconf debconf/frontend select Noninteractive' | sudo debconf-set-selections
 
 # Install applications
-source $NOVA_PATH/install/applications.sh
+source "$NOVA_PATH/install/applications.sh"
 
 # Security
-source $NOVA_PATH/install/security.sh
+source "$NOVA_PATH/install/security.sh"
 
 # Install fonts
-source $NOVA_PATH/install/fonts.sh
+source "$NOVA_PATH/install/fonts.sh"
 
-echo "Installation complete."
+echo "installation complete."
