@@ -43,7 +43,7 @@ source $NOVA_PATH/install/applications/kitty.sh
 
 # extras
 source $NOVA_PATH/install/applications/spotify.sh
-source $NOVA_PATH/install/applications/vlc.sh
+source $NOVA_PATH/install/applications/celluloid.sh
 
 # nova
 source $NOVA_PATH/install/applications/nova-cli.sh
