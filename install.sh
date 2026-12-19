@@ -44,16 +44,13 @@ echo "
 
 "
 
-p "Nova is for fresh Ubuntu 25.10+ installations only!"
+p "Nova is for fresh Ubuntu 26.04+ installations only!"
 press_any_key_to_contine
 
 p "Installation starting..."
 
 # avoid debconf unable to initialize frontend errors
 echo 'debconf debconf/frontend select Noninteractive' | sudo debconf-set-selections
-
-# Check the distribution name and version and abort if incompatible
-source $NOVA_PATH/install/check-version.sh
 
 # Install applications
 source $NOVA_PATH/install/applications.sh
@@ -63,3 +60,5 @@ source $NOVA_PATH/install/security.sh
 
 # Install fonts
 source $NOVA_PATH/install/fonts.sh
+
+echo "Installation complete."
